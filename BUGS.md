@@ -119,3 +119,18 @@ Fazer login e clicar em "Ver detalhes" de qualquer veículo — a página quebra
 
 **Solução:**
 Corrigidas as interfaces `Veiculo` e `DebitoCalculado` em `api.ts` para usar camelCase, alinhando com o retorno real do backend NestJS. Atualizadas também as referências em `DebitosList.tsx` e `veiculo/[placa]/page.tsx`.
+
+---
+
+## F3 — Frontend: Composição do valor do débito sem contexto claro
+
+**Localização:** `frontend/src/components/DebitosList.tsx`, linhas 64-81
+
+**Descrição:**
+Na tela de detalhes do veículo, cada débito exibia o valor total em destaque e, abaixo, os valores de multa e juros com um símbolo "+" na frente — sem exibir o valor base. Isso dava a entender que o valor em destaque era o valor base e que multa e juros seriam somados a ele, quando na verdade o valor em destaque já era o total (valor + multa + juros). A ausência do valor base tornava impossível entender a composição real.
+
+**Como reproduzir:**
+Acessar a tela de detalhes de qualquer veículo com débitos que possuam multa ou juros — os valores exibidos eram confusos por não mostrarem o valor base.
+
+**Solução:**
+Adicionada a exibição do valor base do débito abaixo do total, deixando explícita a composição: valor base, multa e juros. Os labels foram ajustados para identificar cada parcela.
