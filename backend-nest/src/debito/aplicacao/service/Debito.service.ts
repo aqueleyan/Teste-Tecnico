@@ -17,15 +17,13 @@ export class DebitoService {
 
   calcularTotais(debito: Debito): DebitoCalculadoQuery {
     const valorMulta = debito.valor * (debito.percentualMulta / 100);
-
-    const valorComMulta = debito.valor + valorMulta;
-    const valorJuros = valorComMulta * (debito.percentualJuros / 100);
+    const valorJuros = debito.valor * (debito.percentualJuros / 100);
 
     return {
       ...debito,
       valorMulta,
       valorJuros,
-      valorTotal: valorComMulta + valorJuros,
+      valorTotal: debito.valor + valorMulta + valorJuros,
     };
   }
 
