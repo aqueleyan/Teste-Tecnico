@@ -89,3 +89,18 @@ Enviar `GET /v1/debitos/veiculo/ABC1D234?tipo=MULTA` ou `?status=VENCIDO` — a 
 
 **Solução:**
 Descomentada a linha do `andWhere` para o filtro de `tipo` (a estrutura já estava parcialmente pronta, apenas comentada) e adicionado um novo bloco `if (command.status)` com `query.andWhere('d.status = :status', { status: command.status })` para implementar o filtro por status que estava ausente.
+
+---
+
+## F1 — Frontend: Login com credenciais inválidas recarrega a página sem exibir erro
+
+**Localização:** `frontend/src/lib/api.ts`, linhas 21-25
+
+**Descrição:**
+O interceptor de resposta do Axios capturava qualquer erro 401 e executava `window.location.href = '/login'`, recarregando a página. Quando o usuário errava email ou senha na tela de login, o backend retornava 401, o interceptor removia o cookie e redirecionava para `/login` — recarregando a página com os campos zerados. Isso impedia que a exceção chegasse ao `catch` do `handleSubmit` em `login/page.tsx`, onde a mensagem "E-mail ou senha inválidos" seria exibida.
+
+**Como reproduzir:**
+Acessar `/login` e submeter credenciais incorretas — a página recarregava com os campos vazios e nenhuma mensagem de erro era mostrada ao usuário.
+
+**Solução:**
+Adicionada a condição `window.location.pathname !== '/login'` no interceptor, para que o redirecionamento só ocorra fora da página de login. Na própria página de login, o erro 401 agora propaga normalmente até o `catch`, exibindo a mensagem de feedback ao usuário.
