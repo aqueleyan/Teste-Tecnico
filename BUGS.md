@@ -104,3 +104,18 @@ Acessar `/login` e submeter credenciais incorretas — a página recarregava com
 
 **Solução:**
 Adicionada a condição `window.location.pathname !== '/login'` no interceptor, para que o redirecionamento só ocorra fora da página de login. Na própria página de login, o erro 401 agora propaga normalmente até o `catch`, exibindo a mensagem de feedback ao usuário.
+
+---
+
+## F2 — Frontend: Interfaces com snake_case incompatíveis com o backend NestJS
+
+**Localização:** `frontend/src/lib/api.ts`, interfaces `Veiculo` (linha 34) e `DebitoCalculado` (linha 45)
+
+**Descrição:**
+As interfaces TypeScript do frontend usavam convenção snake_case (`valor_total`, `valor_multa`, `valor_juros`, `criado_em`, etc.) enquanto o backend NestJS retorna os campos em camelCase (`valorTotal`, `valorMulta`, `valorJuros`, `criadoEm`, etc.). Isso fazia com que propriedades como `debito.valor_total` fossem `undefined` em tempo de execução, causando um `TypeError: Cannot read properties of undefined (reading 'toLocaleString')` ao acessar a tela de detalhes do veículo.
+
+**Como reproduzir:**
+Fazer login e clicar em "Ver detalhes" de qualquer veículo — a página quebrava com erro de `toLocaleString` em `DebitosList.tsx`, pois `debito.valor_total` era `undefined`.
+
+**Solução:**
+Corrigidas as interfaces `Veiculo` e `DebitoCalculado` em `api.ts` para usar camelCase, alinhando com o retorno real do backend NestJS. Atualizadas também as referências em `DebitosList.tsx` e `veiculo/[placa]/page.tsx`.
