@@ -74,3 +74,18 @@ Enviar `POST /v1/veiculos` com um body válido — a resposta retornava status 2
 
 **Solução:**
 Remover o `@HttpCode(200)`, permitindo que o NestJS use o status 201 padrão para `@Post()`. Também removido o import não utilizado de `HttpCode`.
+
+---
+
+## B6 — Filtro: Filtrar débitos por `status` ou `tipo` não tem efeito
+
+**Localização:** `backend-nest/src/debito/infra/repository/Debito.repository.ts`, linhas 19-22
+
+**Descrição:**
+No método `listar` do repositório de débitos, o filtro por `tipo` existia mas estava **comentado** — o bloco `if (command.tipo)` estava presente, porém a linha `query.andWhere(...)` dentro dele estava comentada, tornando o filtro inoperante. Já o filtro por `status` simplesmente não existia no código, apesar de o `FiltrarDebitosCommand` aceitar ambos os parâmetros (`tipo` e `status`) via query string.
+
+**Como reproduzir:**
+Enviar `GET /v1/debitos/veiculo/ABC1D234?tipo=MULTA` ou `?status=VENCIDO` — a API retornava todos os débitos do veículo sem aplicar nenhum filtro, ignorando completamente os parâmetros.
+
+**Solução:**
+Descomentada a linha do `andWhere` para o filtro de `tipo` (a estrutura já estava parcialmente pronta, apenas comentada) e adicionado um novo bloco `if (command.status)` com `query.andWhere('d.status = :status', { status: command.status })` para implementar o filtro por status que estava ausente.
