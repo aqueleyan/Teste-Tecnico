@@ -13,7 +13,6 @@ export class AuthController {
   @ApiOperation({ summary: 'Autenticar usuário', description: 'Retorna um token JWT.' })
   @ApiResponse({ type: TokenAuthQuery, status: 200 })
   @ApiUnauthorizedResponse({ description: 'Credenciais inválidas' })
-  @UseGuards(JwtAuthGuard)
   @Post('login')
   async login(@Body() dto: LoginDto): Promise<TokenAuthQuery> {
     return this.authService.login(dto);
