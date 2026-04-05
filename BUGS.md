@@ -59,3 +59,18 @@ Consultar qualquer débito que possua `percentualMulta` e `percentualJuros` > 0.
 
 **Solução:**
 Alterar o cálculo de `valorJuros` para usar `debito.valor` em vez de `valorComMulta`, e recalcular `valorTotal` como `debito.valor + valorMulta + valorJuros`. Assim ambas as parcelas são calculadas independentemente sobre o valor original.
+
+---
+
+## B5 — HTTP: Status code de criação de veículo incorreto
+
+**Localização:** `backend-nest/src/veiculo/aplicacao/controller/Veiculo.controller.ts`, linha 43
+
+**Descrição:**
+O endpoint `POST /v1/veiculos` possuía o decorator `@HttpCode(200)`, forçando o retorno com status **200 OK** ao criar um veículo. O padrão HTTP para criação de recursos é **201 Created**, que inclusive é o comportamento padrão do NestJS para rotas `@Post()`. O próprio decorator `@ApiCreatedResponse` na linha anterior já documentava a resposta como 201, gerando inconsistência entre a documentação Swagger e o comportamento real da API.
+
+**Como reproduzir:**
+Enviar `POST /v1/veiculos` com um body válido — a resposta retornava status 200 ao invés de 201.
+
+**Solução:**
+Remover o `@HttpCode(200)`, permitindo que o NestJS use o status 201 padrão para `@Post()`. Também removido o import não utilizado de `HttpCode`.
