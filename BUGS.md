@@ -44,3 +44,18 @@ Enviar `GET /v1/debitos/veiculo/ABC1D234` (ou qualquer placa válida) — a API 
 
 **Solução:**
 Adicionar `await` antes da chamada a `buscarPorPlaca()`, garantindo que a Promise seja resolvida e o objeto `Veiculo` (ou `null`) seja corretamente atribuído à variável. Com isso, o `veiculoId` é passado corretamente ao repositório e a query filtra os débitos pela placa.
+
+---
+
+## B4 — Regra de negócio: Cálculo de juros sobre valor com multa
+
+**Localização:** `backend-nest/src/debito/aplicacao/service/Debito.service.ts`, linha 22
+
+**Descrição:**
+No método `calcularTotais`, os juros eram calculados sobre `valorComMulta` (valor original + multa) ao invés do valor original do débito. Isso fazia com que os juros incidissem também sobre a multa, gerando uma cobrança a mais. A documentação do controller indica claramente "valor + multa + juros" — ou seja, multa e juros são parcelas independentes, ambas sobre o valor base.
+
+**Como reproduzir:**
+Consultar qualquer débito que possua `percentualMulta` e `percentualJuros` > 0. Exemplo: para um débito de R$1000 com 10% de multa e 5% de juros, a API retornava R$1155 (juros de R$55 sobre R$1100) quando o correto seria R$1150 (juros de R$50 sobre R$1000).
+
+**Solução:**
+Alterar o cálculo de `valorJuros` para usar `debito.valor` em vez de `valorComMulta`, e recalcular `valorTotal` como `debito.valor + valorMulta + valorJuros`. Assim ambas as parcelas são calculadas independentemente sobre o valor original.
