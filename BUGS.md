@@ -1,0 +1,46 @@
+# BUGS.md — Bugs encontrados e corrigidos
+
+---
+
+## B1 — Configuração / Segurança: ValidationPipe ausente
+
+**Localização:** `backend-nest/src/main.ts`, linha 11
+
+**Descrição:**
+O `ValidationPipe` do NestJS não estava registrado como pipe global. Sem ele, os decorators de validação do `class-validator` nos DTOs (como `@IsNotEmpty`, `@IsString`, `@IsEmail`, etc.) eram completamente ignorados, permitindo que qualquer payload — inclusive vazio ou com campos inválidos — fosse aceito sem erro. Isso comprometia tanto a integridade dos dados quanto a segurança da API.
+
+**Como reproduzir:**
+Enviar um POST para qualquer rota protegida por DTO (ex.: `POST /v1/auth/login` com body vazio `{}`) — a requisição era processada normalmente sem retornar erros de validação.
+
+**Solução:**
+Adicionado `app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }))` na função `bootstrap()`. A opção `whitelist: true` remove automaticamente propriedades não declaradas no DTO, e `transform: true` converte os tipos dos campos recebidos para os tipos esperados pelo DTO.
+
+---
+
+## B2 — Autenticação: Rota de login protegida por JWT
+
+**Localização:** `backend-nest/src/auth/aplicacao/controller/Auth.controller.ts`, linha 16
+
+**Descrição:**
+O decorator `@UseGuards(JwtAuthGuard)` estava aplicado na rota `POST /v1/auth/login`. Isso exigia um token JWT válido para acessar o endpoint de login — criando um paradoxo onde o usuário precisava de um token para obter um token. A requisição era rejeitada pelo guard antes mesmo de chegar à lógica de autenticação, independentemente das credenciais enviadas.
+
+**Como reproduzir:**
+Enviar `POST /v1/auth/login` com as credenciais corretas (`admin@consultaveicular.com` / `admin123`) — a API retornava `401 Unauthorized` sem sequer avaliar o email e senha.
+
+**Solução:**
+Remover o `@UseGuards(JwtAuthGuard)` da rota de login. Esse endpoint é o ponto de entrada para usuários não autenticados e deve ser público. As demais rotas protegidas continuam usando o guard normalmente.
+
+---
+
+## B3 — Geral: Endpoint de débitos por placa retorna todos os débitos sem filtrar
+
+**Localização:** `backend-nest/src/debito/aplicacao/service/Debito.service.ts`, linha 33
+
+**Descrição:**
+A chamada `this.veiculoRepository.buscarPorPlaca(placa.toUpperCase())` não possuía `await`. Como `buscarPorPlaca` é um método assíncrono, o retorno era um objeto `Promise` — que é sempre truthy. Isso fazia com que a checagem `if (!veiculo)` nunca lançasse 404, e `(veiculo as any).id` resultasse em `undefined`. No repositório, `command.veiculoId` chegava como `undefined`, a cláusula `WHERE` não era adicionada à query e **todos os débitos do banco eram retornados**, independente da placa informada.
+
+**Como reproduzir:**
+Enviar `GET /v1/debitos/veiculo/ABC1D234` (ou qualquer placa válida) — a API retornava a lista completa de débitos de todos os veículos ao invés de filtrar apenas os débitos daquela placa.
+
+**Solução:**
+Adicionar `await` antes da chamada a `buscarPorPlaca()`, garantindo que a Promise seja resolvida e o objeto `Veiculo` (ou `null`) seja corretamente atribuído à variável. Com isso, o `veiculoId` é passado corretamente ao repositório e a query filtra os débitos pela placa.
