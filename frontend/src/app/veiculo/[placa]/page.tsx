@@ -86,7 +86,7 @@ export default function VeiculoPage() {
                   <p className="text-2xl font-bold text-red-600">
                     {valorTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                   </p>
-                  <p className="text-xs text-gray-400">{debitosPendentes.length} débito(s)</p>
+                  <p className="text-xs text-gray-400">{debitosPendentes.length} débito(s) em aberto</p>
                 </div>
               </div>
             </div>

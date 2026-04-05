@@ -19,7 +19,7 @@ export default function HomePage() {
   // mas o frontend ignora `total` e não oferece navegação entre páginas.
   const [paginaAtual] = useState(1);
   const [totalRegistros, setTotalRegistros] = useState(0);
-  const LIMITE = 5;
+  const LIMITE = 6;
 
   useEffect(() => {
     if (!estaAutenticado()) {

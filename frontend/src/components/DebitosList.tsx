@@ -65,14 +65,17 @@ export default function DebitosList({ debitos }: Props) {
               <p className="text-base font-bold text-gray-900">
                 {formatarMoeda(debito.valorTotal)}
               </p>
+              <p className="text-xs text-gray-500">
+                {formatarMoeda(debito.valor)} Valor
+              </p>
               {debito.valorMulta > 0 && (
                 <p className="text-xs text-red-500">
-                  + {formatarMoeda(debito.valorMulta)} multa
+                  + {formatarMoeda(debito.valorMulta)} Multa
                 </p>
               )}
               {debito.valorJuros > 0 && (
                 <p className="text-xs text-orange-500">
-                  + {formatarMoeda(debito.valorJuros)} juros
+                  + {formatarMoeda(debito.valorJuros)} Juros
                 </p>
               )}
             </div>
