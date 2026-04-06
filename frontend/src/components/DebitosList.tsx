@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { DebitoCalculado } from '@/lib/api';
+import { useToast } from '@/contexts/ToastContext';
 
 interface Props {
   debitos: DebitoCalculado[];
@@ -33,6 +34,7 @@ function formatarData(dataStr: string): string {
 export default function DebitosList({ debitos, onQuitar }: Props) {
   const [quitando, setQuitando] = useState<number | null>(null);
   const [mensagem, setMensagem] = useState<{ id: number; tipo: 'sucesso' | 'erro'; texto: string } | null>(null);
+  const { mostrarToast } = useToast();
 
   async function handleQuitar(id: number) {
     if (!onQuitar) return;
@@ -41,8 +43,10 @@ export default function DebitosList({ debitos, onQuitar }: Props) {
     try {
       await onQuitar(id);
       setMensagem({ id, tipo: 'sucesso', texto: 'Débito quitado com sucesso' });
+      mostrarToast('sucesso', 'Débito quitado com sucesso!');
     } catch {
       setMensagem({ id, tipo: 'erro', texto: 'Erro ao quitar débito' });
+      mostrarToast('erro', 'Erro ao quitar débito. Tente novamente.');
     } finally {
       setQuitando(null);
     }

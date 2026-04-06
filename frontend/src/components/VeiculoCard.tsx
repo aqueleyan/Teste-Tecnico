@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Veiculo, DebitoCalculado, RespostaPaginada } from '@/lib/api';
 import api, { API_PREFIX } from '@/lib/api';
+import { useToast } from '@/contexts/ToastContext';
 
 interface Props {
   veiculo: Veiculo;
@@ -11,7 +12,9 @@ interface Props {
 
 export default function VeiculoCard({ veiculo }: Props) {
   const [totalDebitos, setTotalDebitos] = useState<number | null>(null);
+  const [erroCarregar, setErroCarregar] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const { mostrarToast } = useToast();
 
   useEffect(() => {
     setCarregando(true);
@@ -22,8 +25,13 @@ export default function VeiculoCard({ veiculo }: Props) {
           (d) => d.status === 'PENDENTE' || d.status === 'VENCIDO'
         );
         setTotalDebitos(pendentes.length);
+        setErroCarregar(false);
       })
-      .catch(() => setTotalDebitos(0))
+      .catch(() => {
+        setTotalDebitos(null);
+        setErroCarregar(true);
+        mostrarToast('erro', `Erro ao carregar débitos do veículo ${veiculo.placa}`);
+      })
       .finally(() => setCarregando(false));
   }, []);
 
@@ -44,10 +52,18 @@ export default function VeiculoCard({ veiculo }: Props) {
           ) : (
             <span
               className={`text-sm font-semibold ${
-                totalDebitos && totalDebitos > 0 ? 'text-red-600' : 'text-green-600'
+                erroCarregar
+                  ? 'text-red-500'
+                  : totalDebitos && totalDebitos > 0
+                    ? 'text-red-600'
+                    : 'text-green-600'
               }`}
             >
-              {totalDebitos === 0 ? 'Sem débitos' : `${totalDebitos} débito(s)`}
+              {erroCarregar
+                ? 'Erro ao carregar'
+                : totalDebitos === 0
+                  ? 'Sem débitos'
+                  : `${totalDebitos} débito(s)`}
             </span>
           )}
         </div>

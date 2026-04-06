@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import api, { API_PREFIX, Veiculo, DebitoCalculado } from '@/lib/api';
 import { estaAutenticado } from '@/lib/auth';
+import { useToast } from '@/contexts/ToastContext';
 import Header from '@/components/Header';
 import DebitosList from '@/components/DebitosList';
 import Link from 'next/link';
@@ -17,6 +18,7 @@ export default function VeiculoPage() {
   const [debitos, setDebitos] = useState<DebitoCalculado[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const { mostrarToast } = useToast();
 
   useEffect(() => {
     if (!estaAutenticado()) {
@@ -48,10 +50,14 @@ export default function VeiculoPage() {
 
   async function quitarDebito(id: number) {
     await api.patch(`${API_PREFIX}/debitos/${id}/quitar`);
-    const { data } = await api.get<DebitoCalculado[]>(
-      `${API_PREFIX}/debitos/veiculo/${placa}`
-    );
-    setDebitos(data);
+    try {
+      const { data } = await api.get<DebitoCalculado[]>(
+        `${API_PREFIX}/debitos/veiculo/${placa}`
+      );
+      setDebitos(data);
+    } catch {
+      mostrarToast('aviso', 'Débito quitado, mas houve erro ao atualizar a lista.');
+    }
   }
 
   return (

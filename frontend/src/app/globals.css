@@ -1,3 +1,22 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@keyframes encolher {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+.toast-progresso {
+  animation: encolher linear forwards;
+}
+
+.toast-pausado {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-progresso {
+    animation: none;
+  }
+}

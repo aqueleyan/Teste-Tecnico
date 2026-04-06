@@ -379,3 +379,66 @@ A validação de formato de placa veicular (regex) existia apenas no DTO `CriarV
 - `backend-nest/src/debito/aplicacao/controller/Debito.controller.ts` (pipe no `@Param` e `@Query`)
 - `backend-nest/src/debito/aplicacao/service/Debito.service.ts` (removido `.toUpperCase()`)
 - `backend-nest/src/veiculo/infra/repository/Veiculo.repository.ts` (removido `.toUpperCase()`)
+
+---
+
+## M4 — Feedback visual no frontend quando a API retorna erro
+
+**Localização:** `frontend/src/` (múltiplos arquivos novos e modificados)
+
+**Descrição:**
+O frontend tratava erros de forma inconsistente: mensagens genéricas inline em algumas páginas, falhas silenciosas em componentes (`VeiculoCard` engolia erros e exibia "Sem débitos" ao invés de sinalizar falha), e nenhum feedback de sucesso para ações como "Quitar". Erros de infraestrutura (500, rede offline) não tinham nenhum tratamento visual — o usuário simplesmente não era informado.
+
+**O que foi implementado:**
+
+1. **Sistema de toast notifications sem dependências externas:**
+   - `ToastContext.tsx`: React Context com Provider, estado de toasts, deduplicação (mesmo tipo + mensagem não gera toast repetido), limite de 5 toasts simultâneos
+   - `useToast()`: hook que expõe `mostrarToast(tipo, mensagem)` e `removerToast(id)`
+   - 4 variantes visuais: `sucesso` (verde), `erro` (vermelho), `aviso` (amarelo), `info` (azul)
+
+2. **Componente `ToastItem` com UX refinada:**
+   - Animação de entrada (slide-in da direita) e saída (slide-out para direita com fade) via CSS transitions
+   - Auto-dismiss configurável por tipo (5s sucesso/info, 8s erro/aviso)
+   - Hover pausa o timer — permite ler mensagens longas sem que desapareçam
+   - Barra de progresso animada no rodapé indicando tempo restante
+   - Botão de fechar manual com `aria-label`
+   - Ícones SVG inline por variante (check, X, warning, info)
+
+3. **Acessibilidade (ARIA):**
+   - Toasts de erro/aviso: `role="alert" aria-live="assertive"` (anúncio imediato)
+   - Toasts de sucesso/info: `role="status" aria-live="polite"` (anúncio não intrusivo)
+   - `@media (prefers-reduced-motion: reduce)` desativa animações
+   - Contraste WCAG AA em todas as variantes
+
+4. **Integração com interceptor Axios (`api.ts`):**
+   - Bridge singleton (`toast-global.ts`) conecta Axios (fora do React) ao Context
+   - Erros **500**: toast "Erro interno do servidor"
+   - Erros **403**: toast "Você não tem permissão para esta ação"
+   - **Sem conexão** (network error): toast "Sem conexão com o servidor"
+   - Erros 400/404/409/422: NÃO toastados (tratados localmente pelas páginas)
+   - 401: mantém comportamento existente (logout + redirect)
+
+5. **Integração nos componentes:**
+   - `VeiculoCard.tsx`: substitui falha silenciosa por toast de erro + indicador visual "Erro ao carregar" no card
+   - `DebitosList.tsx`: toast de sucesso/erro ao quitar débito (complementa mensagem inline existente)
+   - `veiculo/[placa]/page.tsx`: toast de aviso se o refetch falha após quitação bem-sucedida
+
+6. **Arquitetura:**
+   - `Providers.tsx` como client boundary no `layout.tsx` (layout permanece server component)
+   - `ToastContainer` via `createPortal` em `document.body` (posição `fixed top-4 right-4 z-50`)
+   - Guarda `montado` pós-mount evita hydration mismatch com o portal
+
+**Arquivos criados:**
+- `frontend/src/lib/toast-global.ts`
+- `frontend/src/contexts/ToastContext.tsx`
+- `frontend/src/components/Toast/ToastItem.tsx`
+- `frontend/src/components/Toast/ToastContainer.tsx`
+- `frontend/src/components/Providers.tsx`
+
+**Arquivos modificados:**
+- `frontend/src/app/layout.tsx` (wraps children em `<Providers>`)
+- `frontend/src/app/globals.css` (keyframes `encolher`, `prefers-reduced-motion`)
+- `frontend/src/lib/api.ts` (interceptor com toast global para 500/403/rede)
+- `frontend/src/components/VeiculoCard.tsx` (toast + indicador visual de erro)
+- `frontend/src/components/DebitosList.tsx` (toast sucesso/erro ao quitar)
+- `frontend/src/app/veiculo/[placa]/page.tsx` (toast aviso no refetch pós-quitar)

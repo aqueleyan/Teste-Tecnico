@@ -1,5 +1,6 @@
 import axios from 'axios';
 import Cookies from 'js-cookie';
+import { mostrarToastGlobal } from './toast-global';
 
 export const API_PREFIX = process.env.NEXT_PUBLIC_API_PREFIX || '/api';
 
@@ -18,12 +19,24 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+
+    if (status === 401) {
       Cookies.remove('token');
       if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
         window.location.href = '/login';
       }
+      return Promise.reject(error);
     }
+
+    if (status === 500) {
+      mostrarToastGlobal('erro', 'Erro interno do servidor. Tente novamente mais tarde.');
+    } else if (status === 403) {
+      mostrarToastGlobal('erro', 'Você não tem permissão para esta ação.');
+    } else if (!error.response) {
+      mostrarToastGlobal('erro', 'Sem conexão com o servidor. Verifique sua internet.');
+    }
+
     return Promise.reject(error);
   }
 );
