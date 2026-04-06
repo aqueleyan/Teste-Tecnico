@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { DebitoCalculado } from '@/lib/api';
 
 interface Props {
   debitos: DebitoCalculado[];
+  onQuitar?: (id: number) => Promise<void>;
 }
 
 const LABELS_TIPO: Record<string, string> = {
@@ -28,7 +30,24 @@ function formatarData(dataStr: string): string {
   return data.toLocaleDateString('pt-BR');
 }
 
-export default function DebitosList({ debitos }: Props) {
+export default function DebitosList({ debitos, onQuitar }: Props) {
+  const [quitando, setQuitando] = useState<number | null>(null);
+  const [mensagem, setMensagem] = useState<{ id: number; tipo: 'sucesso' | 'erro'; texto: string } | null>(null);
+
+  async function handleQuitar(id: number) {
+    if (!onQuitar) return;
+    setQuitando(id);
+    setMensagem(null);
+    try {
+      await onQuitar(id);
+      setMensagem({ id, tipo: 'sucesso', texto: 'Débito quitado com sucesso' });
+    } catch {
+      setMensagem({ id, tipo: 'erro', texto: 'Erro ao quitar débito' });
+    } finally {
+      setQuitando(null);
+    }
+  }
+
   if (debitos.length === 0) {
     return (
       <div className="text-center py-10 text-gray-500">
@@ -60,8 +79,9 @@ export default function DebitosList({ debitos }: Props) {
               <p className="text-xs text-gray-400 mt-1">
                 Vencimento: {formatarData(debito.vencimento)}
               </p>
+
             </div>
-            <div className="text-right ml-4">
+            <div className="ml-4 flex flex-col items-end">
               <p className="text-base font-bold text-gray-900">
                 {formatarMoeda(debito.valorTotal)}
               </p>
@@ -76,6 +96,24 @@ export default function DebitosList({ debitos }: Props) {
               {debito.valorJuros > 0 && (
                 <p className="text-xs text-orange-500">
                   + {formatarMoeda(debito.valorJuros)} Juros
+                </p>
+              )}
+
+              {debito.status !== 'PAGO' && onQuitar && (
+                <button
+                  onClick={() => handleQuitar(debito.id)}
+                  disabled={quitando === debito.id}
+                  className="mt-5 rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="mb-px inline-block">{quitando === debito.id ? 'Quitando...' : 'Quitar'}</span>
+                </button>
+              )}
+
+              {mensagem?.id === debito.id && (
+                <p className={`mt-1 text-xs font-medium ${
+                  mensagem.tipo === 'sucesso' ? 'text-green-600' : 'text-red-600'
+                }`}>
+                  {mensagem.texto}
                 </p>
               )}
             </div>

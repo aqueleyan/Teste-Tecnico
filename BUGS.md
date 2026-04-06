@@ -244,3 +244,25 @@ A API já retornava `{ data, total, page, limit }` e o componente `page.tsx` pos
 **Arquivos modificados:**
 - `frontend/src/components/Paginacao.tsx` (novo)
 - `frontend/src/app/page.tsx`
+
+---
+
+## 2.6 — Botão "Quitar" débito (frontend)
+
+**Localização:** `frontend/src/components/DebitosList.tsx` e `frontend/src/app/veiculo/[placa]/page.tsx`
+
+**Descrição:**
+Na tela de detalhes do veículo, a lista de débitos não oferecia nenhuma ação. Débitos pendentes ou vencidos não podiam ser quitados pelo frontend.
+
+**O que foi implementado:**
+1. Adicionado prop opcional `onQuitar` ao componente `DebitosList` — mantém retrocompatibilidade
+2. Botão "Quitar" compacto exibido na coluna de valores de cada débito com status `PENDENTE` ou `VENCIDO`
+3. Estado de loading individual por débito (`quitando: number | null`) — apenas o botão clicado mostra "Quitando..."
+4. Ao clicar, chama `PATCH /v1/debitos/:id/quitar` e re-busca a lista completa de débitos sem recarregar a página
+5. Mensagem de feedback inline (verde para sucesso, vermelho para erro) abaixo do botão
+6. Débitos com status `PAGO` não exibem botão
+7. Após quitação, os valores totais em aberto recalculam automaticamente (derivados do array de débitos)
+
+**Arquivos modificados:**
+- `frontend/src/components/DebitosList.tsx`
+- `frontend/src/app/veiculo/[placa]/page.tsx`
