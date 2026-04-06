@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
+import { CompartilhadoModule } from './compartilhado/Compartilhado.module';
 import { AuthModule } from './auth/Auth.module';
 import { VeiculoModule } from './veiculo/Veiculo.module';
 import { DebitoModule } from './debito/Debito.module';
@@ -15,6 +16,7 @@ import { StatusDebito } from './debito/dominio/enuns/StatusDebito.enum';
 
 @Module({
   imports: [
+    CompartilhadoModule,
     TypeOrmModule.forRoot({
       type: 'sqljs',
       autoSave: true,

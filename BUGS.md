@@ -305,3 +305,38 @@ O projeto não possuía nenhuma infraestrutura de testes — sem Jest, sem confi
 - `backend-nest/src/debito/aplicacao/service/Debito.service.spec.ts` (novo)
 - `backend-nest/package.json` (scripts de teste)
 - `backend-nest/tsconfig.json` (`types: ["node", "jest"]`)
+
+---
+
+## M2 — Tratamento de erro global no NestJS (exception filter)
+
+**Localização:** `backend-nest/src/compartilhado/` (novo módulo)
+
+**Descrição:**
+O projeto não possuía tratamento centralizado de exceções. Cada erro não capturado era tratado pelo handler padrão do NestJS, que retorna respostas com formato inconsistente e sem informações úteis como caminho, método HTTP ou timestamp. Erros de banco de dados (TypeORM) vazavam detalhes internos diretamente na resposta, comprometendo segurança e experiência do consumidor da API.
+
+**O que foi implementado:**
+
+1. **Exception filter global (`TratamentoGlobalExcecoesFilter`):**
+   - Decorado com `@Catch()` para interceptar **todas** as exceções da aplicação
+   - Trata 4 categorias de exceção com respostas apropriadas:
+     - `HttpException` (NestJS): preserva status code e mensagem original, incluindo arrays de validação do `ValidationPipe`
+     - `QueryFailedError` (TypeORM): detecta violações de restrição (UNIQUE, FOREIGN KEY, NOT NULL) via regex e retorna **409 Conflict** com mensagem genérica — demais erros de query retornam 500 sem vazar detalhes
+     - `EntityNotFoundError` (TypeORM): retorna **404 Not Found**
+     - Fallback genérico: retorna **500 Internal Server Error** com mensagem fixa `"Erro interno do servidor"`
+   - Logging estruturado: erros 5xx logados com stack trace (`logger.error`), erros 4xx logados como warning (`logger.warn`)
+   - Usa `HttpAdapterHost` (não `HttpAdapter` direto) para compatibilidade com qualquer adaptador HTTP
+
+2. **DTO de resposta padronizada (`RespostaErro`):**
+   - Campos: `codigoStatus`, `erro`, `mensagem` (string ou array), `caminho`, `metodo`, `timestamp`
+   - Decorado com `@ApiProperty` para documentação automática no Swagger
+
+3. **Módulo compartilhado (`CompartilhadoModule`):**
+   - Registra o filter globalmente via token `APP_FILTER` — sem necessidade de `app.useGlobalFilters()` no `main.ts`
+   - Importado no `AppModule` para ativação automática
+
+**Arquivos criados/modificados:**
+- `backend-nest/src/compartilhado/filtros/TratamentoGlobalExcecoes.filter.ts` (novo)
+- `backend-nest/src/compartilhado/dominio/query/RespostaErro.query.ts` (novo)
+- `backend-nest/src/compartilhado/Compartilhado.module.ts` (novo)
+- `backend-nest/src/app.module.ts` (import do `CompartilhadoModule`)
