@@ -1,4 +1,4 @@
-import { Injectable, NotImplementedException, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DebitoRepository } from 'src/debito/infra/repository/Debito.repository';
 import { VeiculoRepository } from 'src/veiculo/infra/repository/Veiculo.repository';
 import { Debito } from 'src/debito/dominio/entity/Debito.entity';
@@ -78,10 +78,40 @@ export class DebitoService {
   }
 
   async quitar(id: number): Promise<void> {
-    throw new NotImplementedException('Funcionalidade não implementada');
+    const debito = await this.debitoRepository.buscarPorId(id);
+
+    if (!debito) {
+      throw new NotFoundException(`Débito não encontrado`);
+    }
+
+    if (debito.status === StatusDebito.PAGO) {
+      throw new ConflictException(`O Débito já está quitado`);
+    }
+
+    await this.debitoRepository.atualizar(id, { status: StatusDebito.PAGO });
   }
 
   async resumo(placa: string): Promise<ResumoDebitosQuery> {
-    throw new NotImplementedException('Funcionalidade não implementada');
+    const veiculo = await this.veiculoRepository.buscarPorPlaca(placa.toUpperCase());
+
+    if (!veiculo) {
+      throw new NotFoundException(`Veículo com placa ${placa} não encontrado`);
+    }
+
+    const debitos = await this.debitoRepository.buscarPorVeiculoId(veiculo.id!);
+    const debitosCalculados = debitos.map((d) => this.calcularTotais(d));
+
+    const porTipo: Record<string, number> = {};
+    for (const debito of debitosCalculados) {
+      porTipo[debito.tipo] = (porTipo[debito.tipo] ?? 0) + debito.valorTotal;
+    }
+
+    return {
+      placa: veiculo.placa,
+      proprietario: veiculo.proprietario,
+      totalDebitos: debitos.length,
+      valorTotal: debitosCalculados.reduce((soma, d) => soma + d.valorTotal, 0),
+      porTipo,
+    };
   }
 }
