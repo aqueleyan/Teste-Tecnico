@@ -16,10 +16,27 @@ export class VeiculoRepository implements IVeiculoRepository {
 
     const query = this.repository.createQueryBuilder('v');
 
-    const [data, total] = await Promise.all([
-      query.skip(offset).take(limit).getMany(),
-      query.getCount(),
-    ]);
+    if (proprietario) {
+      query.andWhere('LOWER(v.proprietario) LIKE :proprietario', {
+        proprietario: `%${proprietario.toLowerCase()}%`,
+      });
+    }
+
+    if (modelo) {
+      query.andWhere('LOWER(v.modelo) LIKE :modelo', {
+        modelo: `%${modelo.toLowerCase()}%`,
+      });
+    }
+
+    if (anoMin) {
+      query.andWhere('v.ano >= :anoMin', { anoMin });
+    }
+
+    if (anoMax) {
+      query.andWhere('v.ano <= :anoMax', { anoMax });
+    }
+
+    const [data, total] = await query.skip(offset).take(limit).getManyAndCount();
 
     return { data, total, page, limit };
   }
