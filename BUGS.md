@@ -340,3 +340,42 @@ O projeto não possuía tratamento centralizado de exceções. Cada erro não ca
 - `backend-nest/src/compartilhado/dominio/query/RespostaErro.query.ts` (novo)
 - `backend-nest/src/compartilhado/Compartilhado.module.ts` (novo)
 - `backend-nest/src/app.module.ts` (import do `CompartilhadoModule`)
+
+---
+
+## M3 — Validação de placa centralizada no backend-nest
+
+**Localização:** `backend-nest/src/compartilhado/` (novos artefatos)
+
+**Descrição:**
+A validação de formato de placa veicular (regex) existia apenas no DTO `CriarVeiculoDto` via `@Matches`, enquanto a normalização para uppercase (`.toUpperCase()`) estava duplicada em 4 pontos distintos: `Debito.service.ts` (linhas 31 e 95) e `Veiculo.repository.ts` (linhas 45 e 55). Route params (`GET /veiculos/:placa`, `GET /debitos/veiculo/:placa`) e query params (`GET /debitos/resumo?placa=`) não possuíam nenhuma validação de formato — qualquer string era aceita e só falhava silenciosamente ao não encontrar o veículo no banco.
+
+**O que foi implementado:**
+
+1. **Constante centralizada (`PlacaVeicular.constante.ts`):**
+   - Single source of truth para o regex `/^[A-Za-z]{3}[\d][A-Za-z0-9][\d]{2}$/` e a mensagem de erro
+   - Suporta formato antigo (ABC1234) e Mercosul (ABC1D23)
+
+2. **Pipe de validação (`PlacaVeicularPipe`):**
+   - `PipeTransform<string, string>` que normaliza para uppercase e valida contra o regex
+   - Lança `BadRequestException` com mensagem descritiva se o formato for inválido
+   - Aplicado inline nos controllers via `@Param('placa', PlacaVeicularPipe)` e `@Query('placa', PlacaVeicularPipe)` — mesmo padrão de `ParseIntPipe` já usado no projeto
+
+3. **Decorador class-validator (`@EhPlacaVeicular()`):**
+   - Registrado via `registerDecorator` para uso em DTOs
+   - Substitui o `@Matches(regex)` inline no `CriarVeiculoDto`, acoplado ao `@Transform` para normalização no body
+
+4. **Remoção de duplicação:**
+   - Eliminados `.toUpperCase()` de `Debito.service.ts` e `Veiculo.repository.ts` — a normalização agora ocorre uma única vez na camada de entrada (pipe ou transform)
+
+**Arquivos criados:**
+- `backend-nest/src/compartilhado/dominio/constantes/PlacaVeicular.constante.ts`
+- `backend-nest/src/compartilhado/pipes/PlacaVeicular.pipe.ts`
+- `backend-nest/src/compartilhado/dominio/decoradores/EhPlacaVeicular.decorador.ts`
+
+**Arquivos modificados:**
+- `backend-nest/src/veiculo/dominio/dto/CriarVeiculo.dto.ts` (`@Matches` → `@Transform` + `@EhPlacaVeicular`)
+- `backend-nest/src/veiculo/aplicacao/controller/Veiculo.controller.ts` (pipe no `@Param`)
+- `backend-nest/src/debito/aplicacao/controller/Debito.controller.ts` (pipe no `@Param` e `@Query`)
+- `backend-nest/src/debito/aplicacao/service/Debito.service.ts` (removido `.toUpperCase()`)
+- `backend-nest/src/veiculo/infra/repository/Veiculo.repository.ts` (removido `.toUpperCase()`)

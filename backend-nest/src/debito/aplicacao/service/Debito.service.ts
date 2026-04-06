@@ -28,7 +28,7 @@ export class DebitoService {
   }
 
   async listarPorPlaca(placa: string, command: FiltrarDebitosCommand): Promise<DebitoCalculadoQuery[]> {
-    const veiculo = await this.veiculoRepository.buscarPorPlaca(placa.toUpperCase());
+    const veiculo = await this.veiculoRepository.buscarPorPlaca(placa);
 
     if (!veiculo) {
       throw new NotFoundException(`Veículo com placa ${placa} não encontrado`);
@@ -92,7 +92,7 @@ export class DebitoService {
   }
 
   async resumo(placa: string): Promise<ResumoDebitosQuery> {
-    const veiculo = await this.veiculoRepository.buscarPorPlaca(placa.toUpperCase());
+    const veiculo = await this.veiculoRepository.buscarPorPlaca(placa);
 
     if (!veiculo) {
       throw new NotFoundException(`Veículo com placa ${placa} não encontrado`);

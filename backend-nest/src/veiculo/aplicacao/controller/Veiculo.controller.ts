@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { PlacaVeicularPipe } from 'src/compartilhado/pipes/PlacaVeicular.pipe';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -33,7 +34,7 @@ export class VeiculoController {
   @ApiOkResponse({ type: Veiculo })
   @ApiNotFoundResponse({ description: 'Veículo não encontrado' })
   @Get(':placa')
-  async buscarPorPlaca(@Param('placa') placa: string): Promise<Veiculo> {
+  async buscarPorPlaca(@Param('placa', PlacaVeicularPipe) placa: string): Promise<Veiculo> {
     return this.veiculoService.buscarPorPlaca(placa);
   }
 

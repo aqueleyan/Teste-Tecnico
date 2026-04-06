@@ -42,7 +42,7 @@ export class VeiculoRepository implements IVeiculoRepository {
   }
 
   async buscarPorPlaca(placa: string): Promise<Veiculo | null> {
-    return this.repository.findOne({ where: { placa: placa.toUpperCase() } });
+    return this.repository.findOne({ where: { placa } });
   }
 
   async buscarPorId(id: number): Promise<Veiculo | null> {
@@ -52,7 +52,7 @@ export class VeiculoRepository implements IVeiculoRepository {
   async inserir(dados: Partial<Veiculo>): Promise<Veiculo> {
     const veiculo = this.repository.create({
       ...dados,
-      placa: dados.placa?.toUpperCase(),
+      placa: dados.placa,
     });
     return this.repository.save(veiculo);
   }

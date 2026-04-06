@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { PlacaVeicularPipe } from 'src/compartilhado/pipes/PlacaVeicular.pipe';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -31,7 +32,7 @@ export class DebitoController {
   @ApiNotFoundResponse({ description: 'Veículo não encontrado' })
   @Get('veiculo/:placa')
   async listarPorPlaca(
-    @Param('placa') placa: string,
+    @Param('placa', PlacaVeicularPipe) placa: string,
     @Query() command: FiltrarDebitosCommand,
   ): Promise<DebitoCalculadoQuery[]> {
     return this.debitoService.listarPorPlaca(placa, command);
@@ -41,7 +42,7 @@ export class DebitoController {
   @ApiOkResponse({ type: ResumoDebitosQuery })
   @ApiQuery({ name: 'placa', required: true })
   @Get('resumo')
-  async resumo(@Query('placa') placa: string): Promise<ResumoDebitosQuery> {
+  async resumo(@Query('placa', PlacaVeicularPipe) placa: string): Promise<ResumoDebitosQuery> {
     return this.debitoService.resumo(placa);
   }
 
