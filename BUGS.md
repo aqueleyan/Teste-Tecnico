@@ -134,3 +134,91 @@ Acessar a tela de detalhes de qualquer veículo com débitos que possuam multa o
 
 **Solução:**
 Adicionada a exibição do valor base do débito abaixo do total, deixando explícita a composição: valor base, multa e juros. Os labels foram ajustados para identificar cada parcela.
+
+---
+
+# Funcionalidades implementadas
+
+---
+
+## 2.1 — Filtro avançado de veículos
+
+**Localização:** `backend-nest/src/veiculo/infra/repository/Veiculo.repository.ts`, método `listar()`
+
+**Descrição:**
+O endpoint `GET /v1/veiculos` aceitava os query params `proprietario`, `modelo`, `anoMin` e `anoMax` via `FiltrarVeiculosCommand`, mas o repositório desestruturava esses valores e os ignorava completamente — a listagem sempre retornava todos os veículos paginados, sem aplicar nenhum filtro.
+
+**O que foi implementado:**
+- Filtro por `proprietario`: busca parcial case-insensitive com `LOWER()` + `LIKE` (ex: `?proprietario=silva` encontra "João da Silva")
+- Filtro por `modelo`: busca parcial case-insensitive com `LOWER()` + `LIKE` (ex: `?modelo=civic` encontra "Honda Civic")
+- Filtro por `anoMin`: cláusula `ano >= :anoMin` para limite inferior do intervalo
+- Filtro por `anoMax`: cláusula `ano <= :anoMax` para limite superior do intervalo
+- Todos os filtros são combináveis e opcionais — encadeados via `andWhere` condicional
+- Substituído `Promise.all` (que compartilhava um QueryBuilder mutável entre data e count) por `getManyAndCount()`, corrigindo a contagem total para refletir os filtros aplicados
+- Adicionado `@Type(() => Number)` nos campos `anoMin` e `anoMax` do DTO `FiltrarVeiculosCommand`, pois query params chegam como string e sem o transformer o `class-validator` rejeitava valores numéricos válidos
+
+**Arquivos modificados:**
+- `backend-nest/src/veiculo/infra/repository/Veiculo.repository.ts`
+- `backend-nest/src/veiculo/dominio/command/FiltrarVeiculos.command.ts`
+
+---
+
+## 2.2 — Quitar débito
+
+**Localização:** `backend-nest/src/debito/aplicacao/service/Debito.service.ts`, método `quitar()`
+
+**Descrição:**
+O endpoint `PATCH /v1/debitos/:id/quitar` já existia no controller mas o método do service apenas lançava `NotImplementedException`.
+
+**O que foi implementado:**
+1. Busca o débito pelo `id` via `debitoRepository.buscarPorId()` — retorna **404 Not Found** se inexistente
+2. Verifica se o status já é `PAGO` — retorna **409 Conflict** com mensagem `"O Débito já está quitado"` se sim
+3. Atualiza o status para `PAGO` via `debitoRepository.atualizar()`
+
+Débitos com status `PENDENTE` ou `VENCIDO` são aceitos para quitação. Reutiliza métodos já existentes no repositório sem criar lógica duplicada.
+
+**Arquivo modificado:**
+- `backend-nest/src/debito/aplicacao/service/Debito.service.ts`
+
+---
+
+## 2.3 — Resumo de débitos por placa
+
+**Localização:** `backend-nest/src/debito/aplicacao/service/Debito.service.ts`, método `resumo()`
+
+**Descrição:**
+O endpoint `GET /v1/debitos/resumo?placa=XXX` já existia no controller mas o método do service apenas lançava `NotImplementedException`.
+
+**O que foi implementado:**
+1. Busca o veículo por placa (normalizada para maiúsculas) — retorna **404 Not Found** se inexistente
+2. Busca todos os débitos do veículo via `debitoRepository.buscarPorVeiculoId()`
+3. Calcula valores com multa e juros reutilizando o método `calcularTotais()` já existente no service
+4. Agrupa o `valorTotal` calculado por tipo de débito no campo `porTipo`
+5. Retorna o `ResumoDebitosQuery` completo: `placa`, `proprietario`, `totalDebitos`, `valorTotal` e `porTipo`
+
+Os valores retornados em `valorTotal` e `porTipo` usam os valores calculados (com multa e juros), não o valor bruto — conforme especificado nos requisitos. Para veículos sem débitos, retorna `totalDebitos: 0`, `valorTotal: 0` e `porTipo: {}`.
+
+**Arquivo modificado:**
+- `backend-nest/src/debito/aplicacao/service/Debito.service.ts`
+
+---
+
+## 2.4 — Relatório de inadimplência
+
+**Localização:** `backend-nest/src/relatorio/aplicacao/service/Relatorio.service.ts`, método `inadimplencia()`
+
+**Descrição:**
+O endpoint `GET /v1/relatorios/inadimplencia` já existia no controller mas o método do service apenas lançava `NotImplementedException`.
+
+**O que foi implementado:**
+1. Busca todos os débitos com status `VENCIDO` carregando a relation `veiculo` (evita N+1 queries)
+2. Calcula o valor total de cada débito com multa e juros: `valor + (valor × percentualMulta/100) + (valor × percentualJuros/100)`
+3. Agrupa os débitos por veículo usando `Map<veiculoId, Item>` — complexidade O(n)
+4. Para cada veículo: acumula `totalDebitosVencidos` (contagem) e `valorTotalVencido` (soma dos valores calculados)
+5. Ordena a lista por `valorTotalVencido` decrescente
+6. Retorna `RelatorioInadimplenciaQuery` com `veiculos[]`, `totalVeiculos` e `valorTotalGeral`
+
+Apenas débitos com status `VENCIDO` são contabilizados. Veículos com débitos mistos (PENDENTE + VENCIDO) aparecem no relatório apenas com a parcela vencida. Se não houver débitos vencidos, retorna lista vazia com totalizadores zerados.
+
+**Arquivo modificado:**
+- `backend-nest/src/relatorio/aplicacao/service/Relatorio.service.ts`
