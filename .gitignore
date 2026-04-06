@@ -2,3 +2,6 @@
 package-lock.json
 .vscode/
 CLAUDE.md
+
+# Jest
+coverage/

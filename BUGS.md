@@ -266,3 +266,42 @@ Na tela de detalhes do veículo, a lista de débitos não oferecia nenhuma açã
 **Arquivos modificados:**
 - `frontend/src/components/DebitosList.tsx`
 - `frontend/src/app/veiculo/[placa]/page.tsx`
+
+---
+
+# Melhorias
+
+---
+
+## M1 — Testes unitários para `calcularTotais` em `DebitoService`
+
+**Localização:** `backend-nest/src/debito/aplicacao/service/Debito.service.spec.ts` (novo)
+
+**Descrição:**
+O projeto não possuía nenhuma infraestrutura de testes — sem Jest, sem configuração, sem arquivos `.spec.ts`. O método `calcularTotais` é uma função pura central ao domínio financeiro: calcula `valorMulta`, `valorJuros` e `valorTotal` a partir do valor base e dos percentuais do débito. Por ser usado em praticamente todos os endpoints de débitos (`listarPorPlaca`, `buscarPorId`, `criar`, `resumo`), qualquer regressão nele compromete todo o módulo.
+
+**O que foi implementado:**
+
+1. **Infraestrutura de testes:**
+   - Instalados `jest`, `ts-jest` e `@types/jest` como devDependencies
+   - Criado `jest.config.ts` com preset `ts-jest` e `moduleNameMapper` espelhando os path aliases do `tsconfig.json`
+   - Adicionados scripts `test`, `test:watch` e `test:cov` ao `package.json`
+   - Adicionado `"jest"` ao campo `types` do `tsconfig.json` para resolver diagnósticos do editor
+
+2. **13 casos de teste organizados em 6 grupos semânticos:**
+   - **Sem acréscimos:** percentuais zerados retornam valorTotal igual ao valor base
+   - **Apenas multa:** juros zero, somente multa calculada
+   - **Apenas juros:** multa zero, somente juros calculados
+   - **Multa e juros:** ambos percentuais positivos, cálculos independentes sobre o valor base
+   - **Casos limítrofes:** valor base zero, percentuais fracionários (2.5%, 1.75%), valores elevados (~R$1M) e valor em centavos (R$0,01) — com `toBeCloseTo` para precisão de ponto flutuante
+   - **Integridade estrutural:** preservação de todos os campos originais do débito no retorno (`toMatchObject`) e cálculo correto para todos os tipos de débito via `it.each(TipoDebito)`
+
+3. **Abordagem:**
+   - Factory `criarDebito()` com `Partial<Debito>` — defaults com `valor: 1000` (aritmética mental trivial) e percentuais em zero (cada teste opta explicitamente no que testa)
+   - Service instanciado diretamente (`new DebitoService(null, null)`) sem `TestingModule` — comunica que `calcularTotais` é pura e não depende de infraestrutura
+
+**Arquivos criados/modificados:**
+- `backend-nest/jest.config.ts` (novo)
+- `backend-nest/src/debito/aplicacao/service/Debito.service.spec.ts` (novo)
+- `backend-nest/package.json` (scripts de teste)
+- `backend-nest/tsconfig.json` (`types: ["node", "jest"]`)

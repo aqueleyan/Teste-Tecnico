@@ -14,6 +14,7 @@
       "src/*": ["src/*"]
     },
     "incremental": true,
+    "types": ["node", "jest"],
     "skipLibCheck": true,
     "strictNullChecks": true,
     "noImplicitAny": false,
