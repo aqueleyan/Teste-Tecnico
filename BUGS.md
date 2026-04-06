@@ -222,3 +222,25 @@ Apenas débitos com status `VENCIDO` são contabilizados. Veículos com débitos
 
 **Arquivo modificado:**
 - `backend-nest/src/relatorio/aplicacao/service/Relatorio.service.ts`
+
+---
+
+## 2.5 — Paginação na listagem de veículos (frontend)
+
+**Localização:** `frontend/src/components/Paginacao.tsx` (novo) e `frontend/src/app/page.tsx`
+
+**Descrição:**
+A API já retornava `{ data, total, page, limit }` e o componente `page.tsx` possuía os estados `paginaAtual` e `totalRegistros`, mas `paginaAtual` não tinha setter — estava hardcoded em 1 — e não havia componente de paginação. A navegação entre páginas era impossível.
+
+**O que foi implementado:**
+1. Criado componente `Paginacao.tsx` com props `paginaAtual`, `totalPaginas` e `onMudar` (callback)
+2. Exibe botões **Anterior / Próximo** e números de páginas com tamanho fixo
+3. "Anterior" desabilitado na primeira página, "Próximo" desabilitado na última
+4. Página ativa destacada em azul (`bg-blue-700`), demais com borda cinza
+5. Retorna `null` quando `totalPaginas <= 1` (sem paginação desnecessária)
+6. Componente posicionado num `<footer>` sticky no rodapé com `backdrop-blur`, sempre visível
+7. Em `page.tsx`: adicionado `setPaginaAtual` ao estado e integrado o componente. O `useEffect` já dependia de `paginaAtual`, então a troca de página re-busca os dados automaticamente
+
+**Arquivos modificados:**
+- `frontend/src/components/Paginacao.tsx` (novo)
+- `frontend/src/app/page.tsx`
